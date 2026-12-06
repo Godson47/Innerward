@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: `Create today's short, compassionate Innerward future-self morning message using the user's context. Speak in first person as a supportive imagined future version of them, but do not claim actual future knowledge or guaranteed outcomes. Refer to their real words where useful, without exposing or inventing facts. Keep message 70-120 words, affirmation one sentence, and missions exactly 3 specific achievable actions. Return JSON only: {"message":"...","affirmation":"...","missions":["...","...","..."]}. Context: ${JSON.stringify(context).slice(0, 7000)}` }] }],
+            contents: [{ role: "user", parts: [{ text: `Create today's short, compassionate Innerward future-self morning message using the user's context. Speak in first person as a supportive imagined future version of them, but do not claim actual future knowledge or guaranteed outcomes. Refer to their real words where useful, without exposing or inventing facts. If olderJournalMemory contains a meaningful older note, gently recall it as a continuity moment; do not force a connection if it is not relevant. Keep message 70-120 words, affirmation one sentence, and missions exactly 3 specific achievable actions. Return JSON only: {"message":"...","affirmation":"...","missions":["...","...","..."]}. Context: ${JSON.stringify(context).slice(0, 7000)}` }] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0.7, maxOutputTokens: 1200 }
           }),
           signal: AbortSignal.timeout(25000)
