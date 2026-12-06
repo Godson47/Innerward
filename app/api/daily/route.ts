@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       database.collection("goals").find({ userId }).sort({ createdAt: -1 }).limit(5).toArray(),
       database.collection("reflections").find({ userId }).sort({ createdAt: -1 }).limit(2).toArray()
     ]);
-    const task = Array.isArray(vision?.dailyTasks) ? vision.dailyTasks.find((t: any) => Number(t.day) === Math.min(7, Math.max(1, Math.floor((Date.now() - new Date(vision.createdAt || vision.updatedAt || Date.now()).getTime()) / 86400000) + 1)) : null;
+    const task = Array.isArray(vision?.dailyTasks) ? vision.dailyTasks.find((t: any) => Number(t.day) === Math.min(7, Math.max(1, Math.floor((Date.now() - new Date(vision.createdAt || vision.updatedAt || Date.now()).getTime()) / 86400000) + 1))) : null;
     const fallback = {
       message: vision
         ? `I'm proud of you for continuing to show up. You told me you want to work toward: ${String(vision.answers?.future || vision.summary || "a life that feels more like your own").slice(0, 240)}. You don't have to solve the whole future today. ${task?.title ? "For today, keep it simple: " + String(task.title).slice(0, 200) : "Choose one small action that makes tomorrow easier."} Begin where you are, and let that be enough for this morning.`
