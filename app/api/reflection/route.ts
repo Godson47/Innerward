@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     let reflection = "I remember that this mattered enough for you to write it down. You don't have to solve everything at once. What is one thing this moment is showing you about what you need, value, or want to change?";
     const key = process.env.GEMINI_API_KEY;
     if (key) {
-      const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+      const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
       const prompt = `Write a brief, specific reflection (60-100 words) from the user's imagined future self responding to this journal entry. Be warm, honest and practical, not falsely certain or overly positive. Mention a concrete detail from the entry. End with at most one gentle question. This is AI roleplay, not a real prediction. Journal title: ${String(entry.title || "").slice(0, 200)}. Mood: ${String(entry.mood || "").slice(0, 80)}. Entry: ${String(entry.content || "").slice(0, 2500)}`;
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
