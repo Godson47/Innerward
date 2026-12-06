@@ -15,3 +15,8 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}.landing-page{overflow:hidde
 .daily-mission{display:flex;align-items:flex-start;gap:.9rem;padding:1rem 1.1rem;border:1px solid var(--line,#e4e1d8);border-radius:16px;background:rgba(255,255,255,.55)}
 .daily-mission>span{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#e5ece1;color:#284f3f;font-weight:700}
 .daily-mission p{margin:.25rem 0;line-height:1.55}
+
+
+.future-reflection{margin-top:1rem;padding:1rem 1.1rem;border-radius:14px;background:#f1e6eb;border:1px solid rgba(120,65,91,.18)}
+.future-reflection small{display:block;margin-bottom:.5rem;color:#8b4e6c;font-size:.68rem;font-weight:700;letter-spacing:.13em}
+.future-reflection p{margin:0;line-height:1.6}
