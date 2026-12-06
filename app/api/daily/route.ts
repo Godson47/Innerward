@@ -32,11 +32,12 @@ export async function GET(req: NextRequest) {
     const existing = await cache.findOne({ userId, date: today }, { projection: { _id: 0, userId: 0 } });
     if (existing) return json({ daily: existing });
 
-    const [vision, entries, goals, reflections] = await Promise.all([
+    const [vision, entries, goals, reflections, olderEntries] = await Promise.all([
       database.collection("visions").findOne({ userId }),
       database.collection("entries").find({ userId }).sort({ createdAt: -1 }).limit(3).toArray(),
       database.collection("goals").find({ userId }).sort({ createdAt: -1 }).limit(5).toArray(),
-      database.collection("reflections").find({ userId }).sort({ createdAt: -1 }).limit(2).toArray()
+      database.collection("reflections").find({ userId }).sort({ createdAt: -1 }).limit(2).toArray(),
+      database.collection("entries").find({ userId, createdAt: { $lt: new Date(Date.now() - 14 * 86400000) } }).sort({ createdAt: 1 }).limit(1).toArray()
     ]);
     const task = Array.isArray(vision?.dailyTasks) ? vision.dailyTasks.find((t: any) => Number(t.day) === Math.min(7, Math.max(1, Math.floor((Date.now() - new Date(vision.createdAt || vision.updatedAt || Date.now()).getTime()) / 86400000) + 1))) : null;
     const fallback = {
@@ -56,7 +57,8 @@ export async function GET(req: NextRequest) {
         vision: vision ? { summary: vision.summary, answers: vision.answers, milestones: vision.milestones, todayTask: task } : null,
         recentJournal: entries.map((e: any) => ({ title: e.title, content: String(e.content || "").slice(0, 700), mood: e.mood, date: e.createdAt })),
         goals: goals.map((g: any) => ({ title: g.title, content: String(g.content || "").slice(0, 300), progress: g.progress })),
-        reflections: reflections.map((r: any) => ({ title: r.title, content: String(r.content || "").slice(0, 500) }))
+        reflections: reflections.map((r: any) => ({ title: r.title, content: String(r.content || "").slice(0, 500) })),
+        olderJournalMemory: olderEntries.map((e: any) => ({ title: e.title, content: String(e.content || "").slice(0, 700), mood: e.mood, date: e.createdAt }))
       };
       try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
