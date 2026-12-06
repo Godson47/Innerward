@@ -1,0 +1,122 @@
+import { NextRequest, NextResponse } from "next/server";
+import { MongoClient } from "mongodb";
+import { jwtVerify } from "jose";
+
+export const maxDuration = 60;
+const COOKIE = "innerward_session";
+let client: Promise<MongoClient> | null = null;
+
+async function database() {
+  if (!process.env.MONGODB_URI) throw new Error("MongoDB is not configured.");
+  if (!client) client = new MongoClient(process.env.MONGODB_URI).connect();
+  return (await client).db(process.env.MONGODB_DB || "innerward");
+}
+async function userId(req: NextRequest) {
+  try {
+    const token = req.cookies.get(COOKIE)?.value;
+    if (!token || !process.env.AUTH_SECRET) return null;
+    const verified = await jwtVerify(token, new TextEncoder().encode(process.env.AUTH_SECRET));
+    return String(verified.payload.sub || "") || null;
+  } catch { return null; }
+}
+function provider() {
+  const gateway = Boolean(process.env.AI_GATEWAY_API_KEY);
+  const gemini = Boolean(process.env.GEMINI_API_KEY) && !gateway;
+  const key = process.env.AI_GATEWAY_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
+  const url = gateway ? "https://ai-gateway.vercel.sh/v1/chat/completions" : gemini ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" : "https://api.openai.com/v1/chat/completions";
+  const model = gateway ? (process.env.AI_GATEWAY_MODEL || "openai/gpt-4o-mini") : gemini ? (process.env.GEMINI_MODEL || "gemini-2.5-flash") : (process.env.OPENAI_MODEL || "gpt-4o-mini");
+  return { key, url, model };
+}
+export async function GET(req: NextRequest) {
+  const id = await userId(req);
+  if (!id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  try {
+    const vision = await (await database()).collection("visions").findOne({ userId: id });
+    return NextResponse.json({ vision: vision ? { ...vision, _id: vision._id.toString() } : null }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  } catch { return NextResponse.json({ error: "Unable to load your vision." }, { status: 500 }); }
+}
+export async function POST(req: NextRequest) {
+  const id = await userId(req);
+  if (!id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  try {
+    const body = await req.json();
+    const collection = (await database()).collection("visions");
+    if (body.action === "complete") {
+      const index = Number(body.index);
+      if (!Number.isInteger(index) || index < 0 || index > 13) return NextResponse.json({ error: "Invalid task." }, { status: 400 });
+      const existing = await collection.findOne({ userId: id });
+      if (!existing || !Array.isArray(existing.dailyTasks) || !existing.dailyTasks[index]) return NextResponse.json({ error: "Task not found." }, { status: 404 });
+      const tasks = existing.dailyTasks;
+      tasks[index].done = Boolean(body.done);
+      tasks[index].completedAt = body.done ? new Date() : null;
+      await collection.updateOne({ userId: id }, { $set: { dailyTasks: tasks, updatedAt: new Date() } });
+      return NextResponse.json({ ok: true, dailyTasks: tasks });
+    }
+    const v = body.vision || {};
+    const answers = {
+      future: String(v.future || "").trim().slice(0, 3000),
+      why: String(v.why || "").trim().slice(0, 3000),
+      current: String(v.current || "").trim().slice(0, 3000),
+      obstacles: String(v.obstacles || "").trim().slice(0, 3000),
+      time: String(v.time || "").trim().slice(0, 200),
+      focus: Array.isArray(v.focus) ? v.focus.map((x: unknown) => String(x).slice(0, 60)).slice(0, 6) : []
+    };
+    if (!answers.future || !answers.why || !answers.current || !answers.time) {
+      return NextResponse.json({ error: "Please answer the required questions first." }, { status: 400 });
+    }
+    const { key, url, model } = provider();
+    if (!key) return NextResponse.json({ error: "Add GEMINI_API_KEY in Vercel before creating your roadmap." }, { status: 503 });
+    const prompt = `Create a compassionate, realistic five-year personal growth roadmap and a first 7-day action plan from these answers. Never promise outcomes. Respect their time, circumstances, obstacles and chosen focus. Make each task small, specific and achievable, linked to a milestone. Return ONLY valid JSON with keys: summary (string), milestones (array of exactly 5 objects: year (number), title (string), description (string), actions (array of 2 strings)), dailyTasks (array of exactly 14 objects: day (number 1-7, two tasks per day), title (string), description (string), minutes (number), why (string), done (boolean false)). User answers: ${JSON.stringify(answers)}`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+      body: JSON.stringify({
+        model,
+        temperature: 0.4,
+        messages: [
+          { role: "system", content: "You are Innerward's future-self planning guide: warm, practical, grounded and never shaming. You are an AI simulation of a supportive future self, not a real prediction. Return valid JSON only." },
+          { role: "user", content: prompt }
+        ]
+      }),
+      signal: AbortSignal.timeout(52000)
+    });
+    const output = await response.json();
+    if (!response.ok) {
+      console.error("Innerward vision provider error", response.status, JSON.stringify(output).slice(0, 1000));
+      return NextResponse.json({ error: response.status === 429 ? "The AI provider is busy or its usage limit was reached. Please try again." : "The AI provider could not create your roadmap. Check your Gemini model and API key in Vercel." }, { status: 502 });
+    }
+    const raw = String(output.choices?.[0]?.message?.content || "");
+    const clean = raw.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
+    const plan = JSON.parse(clean);
+    if (!Array.isArray(plan.milestones) || !Array.isArray(plan.dailyTasks)) throw new Error("Invalid plan format");
+    const doc = {
+      userId: id, answers,
+      summary: String(plan.summary || "A path built around the life you want.").slice(0, 2000),
+      milestones: plan.milestones.slice(0, 5).map((m: Record<string, unknown>, i: number) => ({
+        year: Math.max(1, Math.min(5, Number(m.year) || i + 1)),
+        title: String(m.title || "A meaningful milestone").slice(0, 180),
+        description: String(m.description || "").slice(0, 1200),
+        actions: Array.isArray(m.actions) ? m.actions.map((x: unknown) => String(x).slice(0, 300)).slice(0, 3) : []
+      })),
+      dailyTasks: plan.dailyTasks.slice(0, 14).map((t: Record<string, unknown>, i: number) => ({
+        day: Math.max(1, Math.min(7, Number(t.day) || Math.floor(i / 2) + 1)),
+        title: String(t.title || "Take one small step").slice(0, 180),
+        description: String(t.description || "").slice(0, 1000),
+        minutes: Math.max(5, Math.min(240, Number(t.minutes) || 20)),
+        why: String(t.why || "").slice(0, 500),
+        done: false
+      })),
+      updatedAt: new Date()
+    };
+    const saved = await collection.findOneAndUpdate(
+      { userId: id },
+      { $set: doc, $setOnInsert: { createdAt: new Date() } },
+      { upsert: true, returnDocument: "after" }
+    );
+    return NextResponse.json({ vision: saved ? { ...saved, _id: saved._id.toString() } : doc });
+  } catch (e) {
+    console.error("Innerward vision generation failed", e);
+    const timeout = e instanceof Error && e.name === "TimeoutError";
+    return NextResponse.json({ error: timeout ? "Creating your roadmap took too long. Please try again." : "We couldn't create your roadmap. Please try again." }, { status: 500 });
+  }
+}
