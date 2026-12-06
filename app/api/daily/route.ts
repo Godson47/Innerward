@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
     if (key) {
       const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
       const context = {
-        vision: vision ? { summary: vision.summary, answers: vision.answers, milestones: vision.milestones, today'sTask: task } : null,
+        vision: vision ? { summary: vision.summary, answers: vision.answers, milestones: vision.milestones, todayTask: task } : null,
         recentJournal: entries.map((e: any) => ({ title: e.title, content: String(e.content || "").slice(0, 700), mood: e.mood, date: e.createdAt })),
         goals: goals.map((g: any) => ({ title: g.title, content: String(g.content || "").slice(0, 300), progress: g.progress })),
         reflections: reflections.map((r: any) => ({ title: r.title, content: String(r.content || "").slice(0, 500) }))
