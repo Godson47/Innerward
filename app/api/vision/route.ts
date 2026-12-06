@@ -20,9 +20,9 @@ async function userId(req: NextRequest) {
   } catch { return null; }
 }
 function provider() {
-  const gateway = Boolean(process.env.AI_GATEWAY_API_KEY);
-  const gemini = Boolean(process.env.GEMINI_API_KEY) && !gateway;
-  const key = process.env.AI_GATEWAY_API_KEY || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
+  const gemini = Boolean(process.env.GEMINI_API_KEY);
+  const gateway = Boolean(process.env.AI_GATEWAY_API_KEY) && !gemini;
+  const key = gemini ? process.env.GEMINI_API_KEY : gateway ? process.env.AI_GATEWAY_API_KEY : process.env.OPENAI_API_KEY;
   const url = gateway ? "https://ai-gateway.vercel.sh/v1/chat/completions" : gemini ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" : "https://api.openai.com/v1/chat/completions";
   const model = gateway ? (process.env.AI_GATEWAY_MODEL || "openai/gpt-4o-mini") : gemini ? (process.env.GEMINI_MODEL || "gemini-2.5-flash") : (process.env.OPENAI_MODEL || "gpt-4o-mini");
   return { key, url, model };
