@@ -65,30 +65,60 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please answer the required questions first." }, { status: 400 });
     }
     const { key, url, model } = provider();
-    if (!key) return NextResponse.json({ error: "Add GEMINI_API_KEY in Vercel before creating your roadmap." }, { status: 503 });
-    const prompt = `Create a compassionate, realistic five-year personal growth roadmap and a first 7-day action plan from these answers. Never promise outcomes. Respect their time, circumstances, obstacles and chosen focus. Make each task small, specific and achievable, linked to a milestone. Return ONLY valid JSON with keys: summary (string), milestones (array of exactly 5 objects: year (number), title (string), description (string), actions (array of 2 strings)), dailyTasks (array of exactly 14 objects: day (number 1-7, two tasks per day), title (string), description (string), minutes (number), why (string), done (boolean false)). User answers: ${JSON.stringify(answers)}`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-      body: JSON.stringify({
-        model,
-        temperature: 0.4,
-        messages: [
-          { role: "system", content: "You are Innerward's future-self planning guide: warm, practical, grounded and never shaming. You are an AI simulation of a supportive future self, not a real prediction. Return valid JSON only." },
-          { role: "user", content: prompt }
-        ]
-      }),
-      signal: AbortSignal.timeout(52000)
-    });
-    const output = await response.json();
+    if (!key) return NextResponse.json({ error: "Gemini is not configured. Add GEMINI_API_KEY in Vercel, then redeploy." }, { status: 503 });
+    const prompt = `Create a compassionate, realistic five-year personal growth roadmap and a first 7-day action plan from these answers. Never promise outcomes. Respect their time, circumstances, obstacles and chosen focus. Make each task small, specific and linked to a milestone. Return ONLY valid JSON with keys: summary (string), milestones (array of exactly 5 objects: year (number 1-5), title (string), description (string), actions (array of 2-3 strings)), dailyTasks (array of exactly 14 objects: day (number 1-7, two tasks per day), title (string), description (string), minutes (number 5-120), why (string), done (boolean false)). User answers: ${JSON.stringify(answers)}`;
+    const isGemini = Boolean(process.env.GEMINI_API_KEY);
+    const response = isGemini
+      ? await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: "You are Innerward's future-self planning guide: warm, practical, grounded and never shaming. You are an AI simulation, not a real prediction. Return valid JSON only. " + prompt }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.4, maxOutputTokens: 6000 }
+          }),
+          signal: AbortSignal.timeout(52000)
+        })
+      : await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
+          body: JSON.stringify({
+            model, temperature: 0.4,
+            messages: [
+              { role: "system", content: "You are Innerward's future-self planning guide: warm, practical, grounded and never shaming. You are an AI simulation, not a real prediction. Return valid JSON only." },
+              { role: "user", content: prompt }
+            ],
+            response_format: { type: "json_object" }
+          }),
+          signal: AbortSignal.timeout(52000)
+        });
+    const output = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Innerward vision provider error", response.status, JSON.stringify(output).slice(0, 1000));
-      return NextResponse.json({ error: response.status === 429 ? "The AI provider is busy or its usage limit was reached. Please try again." : "The AI provider could not create your roadmap. Check your Gemini model and API key in Vercel." }, { status: 502 });
+      console.error("Innerward vision provider error", response.status, JSON.stringify(output).slice(0, 1200));
+      const providerMessage = String(output?.error?.message || output?.message || "");
+      const message = response.status === 401 || response.status === 403
+        ? "Gemini rejected the API key. Check that GEMINI_API_KEY is valid and has no extra spaces in Vercel."
+        : response.status === 404
+        ? "Gemini could not find this model. Set GEMINI_MODEL to gemini-2.5-flash in Vercel, or remove GEMINI_MODEL to use the default."
+        : response.status === 429
+        ? "Gemini's quota or rate limit was reached. Check usage and billing/quotas in Google AI Studio, then try again."
+        : response.status >= 500
+        ? "Gemini is temporarily unavailable. Please try again shortly."
+        : "Gemini could not create the roadmap. " + providerMessage.slice(0, 220);
+      return NextResponse.json({ error: message }, { status: 502 });
     }
-    const raw = String(output.choices?.[0]?.message?.content || "");
-    const clean = raw.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
-    const plan = JSON.parse(clean);
-    if (!Array.isArray(plan.milestones) || !Array.isArray(plan.dailyTasks)) throw new Error("Invalid plan format");
+    const raw = isGemini
+      ? String(output?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "")
+      : String(output?.choices?.[0]?.message?.content || "");
+    const clean = raw.replace(/^\\s*```(?:json)?/i, "").replace(/```\\s*$/, "").trim();
+    let plan: any;
+    try { plan = JSON.parse(clean); }
+    catch {
+      console.error("Innerward roadmap returned invalid JSON", clean.slice(0, 500));
+      return NextResponse.json({ error: "Gemini responded, but the roadmap format was invalid. Please try again." }, { status: 502 });
+    }
+    if (!Array.isArray(plan.milestones) || !Array.isArray(plan.dailyTasks)) {
+      return NextResponse.json({ error: "Gemini returned an incomplete roadmap. Please try again." }, { status: 502 });
+    }
     const doc = {
       userId: id, answers,
       summary: String(plan.summary || "A path built around the life you want.").slice(0, 2000),
