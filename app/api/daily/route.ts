@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
     let daily = fallback;
     const key = process.env.GEMINI_API_KEY;
     if (key) {
-      const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+      const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
       const context = {
         vision: vision ? { summary: vision.summary, answers: vision.answers, milestones: vision.milestones, todayTask: task } : null,
         recentJournal: entries.map((e: any) => ({ title: e.title, content: String(e.content || "").slice(0, 700), mood: e.mood, date: e.createdAt })),
