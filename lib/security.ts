@@ -60,7 +60,7 @@ export async function checkRateLimit(
   const digest = createHash("sha256").update(`${scope}:${identity}:${windowStart}`).digest("hex");
   const bucketId = `${scope}:${digest}`;
   const expiresAt = new Date((windowStart + 1) * windowMs + 60_000);
-  const collection = database.collection("securityRateLimits");
+  const collection = database.collection<{ _id: string; count?: number; expiresAt?: Date; scope?: string; createdAt?: Date }>("securityRateLimits");
   await collection.updateOne(
     { _id: bucketId },
     { $inc: { count: 1 }, $setOnInsert: { expiresAt, scope, createdAt: new Date(now) } },
