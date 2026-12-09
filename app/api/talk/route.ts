@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import { jwtVerify } from "jose";
+import { checkRateLimit, hasSameOrigin, requestBodyTooLarge } from "../../../lib/security";
 
 export const maxDuration = 35;
 let client: Promise<MongoClient> | null = null;
@@ -34,9 +35,12 @@ export async function GET(req: NextRequest) {
   }
 }
 export async function POST(req: NextRequest) {
+  if (!hasSameOrigin(req)) return json({ error: "Cross-origin request blocked." }, 403);
+  if (requestBodyTooLarge(req, 65536)) return json({ error: "Request is too large." }, 413);
   const userId = await uid(req);
   if (!userId) return json({ error: "Sign in to use Talk." }, 401);
   try {
+    if (!await checkRateLimit(req, "talk", 30, 3600000, userId)) return json({ error: "Too many messages in a short period. Please try again later." }, 429);
     const body = await req.json();
     const incoming = Array.isArray(body.messages) ? body.messages.slice(-12).map((m: any) => ({
       role: m?.role === "assistant" ? "assistant" : "user",
