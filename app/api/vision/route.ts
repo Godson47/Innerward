@@ -15,7 +15,7 @@ async function database() {
 async function userId(req: NextRequest) {
   try {
     const token = req.cookies.get(COOKIE)?.value;
-    if (!token || !process.env.AUTH_SECRET) return null;
+    if (!token || !process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 32) return null;
     const verified = await jwtVerify(token, new TextEncoder().encode(process.env.AUTH_SECRET));
     return String(verified.payload.sub || "") || null;
   } catch { return null; }
