@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import { jwtVerify } from "jose";
+import { checkRateLimit } from "../../../lib/security";
 
 export const maxDuration = 45;
 let client: Promise<MongoClient> | null = null;
@@ -26,6 +27,7 @@ export async function GET(req: NextRequest) {
   const userId = await uid(req);
   if (!userId) return json({ error: "Sign in required." }, 401);
   try {
+    if (!await checkRateLimit(req, "daily-message", 20, 3600000, userId)) return json({ error: "Too many requests. Please try again later." }, 429);
     const database = await db();
     const today = new Date().toISOString().slice(0, 10);
     const cache = database.collection("dailyMessages");
@@ -52,7 +54,7 @@ export async function GET(req: NextRequest) {
     let daily = fallback;
     const key = process.env.GEMINI_API_KEY;
     if (key) {
-      const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
+      const model = (process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
       const context = {
         vision: vision ? { summary: vision.summary, answers: vision.answers, milestones: vision.milestones, todayTask: task } : null,
         recentJournal: entries.map((e: any) => ({ title: e.title, content: String(e.content || "").slice(0, 700), mood: e.mood, date: e.createdAt })),
