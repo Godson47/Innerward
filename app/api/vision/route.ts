@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import { jwtVerify } from "jose";
+import { checkRateLimit, hasSameOrigin, requestBodyTooLarge } from "../../../lib/security";
 
 export const maxDuration = 60;
 const COOKIE = "innerward_session";
@@ -36,10 +37,14 @@ export async function GET(req: NextRequest) {
   } catch { return NextResponse.json({ error: "Unable to load your vision." }, { status: 500 }); }
 }
 export async function POST(req: NextRequest) {
+  if (!hasSameOrigin(req)) return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
+  if (requestBodyTooLarge(req, 65536)) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
   const id = await userId(req);
   if (!id) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   try {
     const body = await req.json();
+    const allowed = await checkRateLimit(req, body.action === "complete" ? "vision-task" : "vision-generate", body.action === "complete" ? 60 : 5, body.action === "complete" ? 60000 : 3600000, id);
+    if (!allowed) return NextResponse.json({ error: "Too many requests. Please wait before trying again." }, { status: 429 });
     const collection = (await database()).collection("visions");
     if (body.action === "complete") {
       const index = Number(body.index);
@@ -50,7 +55,7 @@ export async function POST(req: NextRequest) {
       tasks[index].done = Boolean(body.done);
       tasks[index].completedAt = body.done ? new Date() : null;
       await collection.updateOne({ userId: id }, { $set: { dailyTasks: tasks, updatedAt: new Date() } });
-      return NextResponse.json({ ok: true, dailyTasks: tasks });
+      return NextResponse.json({ ok: true, dailyTasks: tasks }, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
     const v = body.vision || {};
     const answers = {
@@ -158,7 +163,7 @@ export async function POST(req: NextRequest) {
       { $set: doc, $setOnInsert: { createdAt: new Date() } },
       { upsert: true, returnDocument: "after" }
     );
-    return NextResponse.json({ vision: saved ? { ...saved, _id: saved._id.toString() } : doc });
+    return NextResponse.json({ vision: saved ? { ...saved, _id: saved._id.toString() } : doc }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (e) {
     console.error("Innerward vision generation failed", e);
     const timeout = e instanceof Error && e.name === "TimeoutError";
