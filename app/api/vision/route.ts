@@ -89,11 +89,12 @@ export async function POST(req: NextRequest) {
       // Recover automatically when a stale Vercel GEMINI_MODEL value points to a retired/unknown model,
       // or when Google's selected model endpoint is temporarily unavailable.
       if (response.status === 404 || response.status >= 500) {
-        const fallbackModel = model === "gemini-2.5-flash" ? "gemini-2.0-flash" : "gemini-2.5-flash";
-        const retry = await callGemini(fallbackModel);
-        if (retry.ok || retry.status !== 404) {
+        const fallbackModels = ["gemini-3.8-flash", "gemini-3.5-flash-lite"].filter((candidate) => candidate !== model);
+        for (const fallbackModel of fallbackModels) {
+          const retry = await callGemini(fallbackModel);
           response = retry;
           usedModel = fallbackModel;
+          if (retry.ok || (retry.status !== 404 && retry.status < 500)) break;
         }
       }
     } else {
