@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
       const message = response.status === 401 || response.status === 403
         ? "Gemini rejected the API key. Check that GEMINI_API_KEY is valid and has no extra spaces in Vercel."
         : response.status === 404
-        ? "The configured Gemini model was not found. The automatic fallback also failed; remove GEMINI_MODEL in Vercel or set it to gemini-2.5-flash."
+        ? "Gemini could not find an available model for this API key. Check model access in Google AI Studio or try gemini-3.8-flash."
         : response.status === 429
         ? "Gemini's quota or rate limit was reached. Check usage and billing/quotas in Google AI Studio, then try again."
         : response.status >= 500
