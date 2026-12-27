@@ -20,3 +20,86 @@ html{scroll-behavior:smooth;scroll-padding-top:88px}.landing-page{overflow:hidde
 .future-reflection{margin-top:1rem;padding:1rem 1.1rem;border-radius:14px;background:#f1e6eb;border:1px solid rgba(120,65,91,.18)}
 .future-reflection small{display:block;margin-bottom:.5rem;color:#8b4e6c;font-size:.68rem;font-weight:700;letter-spacing:.13em}
 .future-reflection p{margin:0;line-height:1.6}
+
+
+/* Animated mobile product walkthrough */
+.motion-showcase{position:relative;overflow:hidden;padding:88px 24px 76px;background:#faf7f0;border-top:1px solid #e9e4d9;border-bottom:1px solid #e9e4d9}
+.motion-heading{text-align:center;max-width:640px;margin:0 auto 18px;position:relative;z-index:2}
+.motion-heading h2{font-size:clamp(34px,4vw,49px);line-height:1.16;margin:14px 0}
+.motion-heading h2 em{color:#52765e}
+.motion-heading>p:last-child{color:#738074;font-size:14px;line-height:1.8}
+.motion-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,34px);max-width:1100px;min-height:570px;margin:0 auto;isolation:isolate}
+.motion-glow{position:absolute;z-index:-2;border-radius:50%;filter:blur(1px);pointer-events:none}
+.motion-glow-a{width:480px;height:480px;background:radial-gradient(circle,#e1e9d9 0%,#e1e9d900 70%);left:12%;top:8%;animation:glow-breathe 7s ease-in-out infinite}
+.motion-glow-b{width:420px;height:420px;background:radial-gradient(circle,#f3e2d5 0%,#f3e2d500 70%);right:7%;bottom:0;animation:glow-breathe 8s ease-in-out infinite reverse}
+.motion-path{position:absolute;z-index:-1;border:1px dashed #a9bca64d;border-radius:50%;pointer-events:none}
+.motion-path-one{width:760px;height:300px;transform:rotate(-9deg);animation:path-drift 18s linear infinite}
+.motion-path-two{width:650px;height:390px;transform:rotate(15deg);border-color:#c89b7a40;animation:path-drift 24s linear infinite reverse}
+.phone-scene{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;flex:0 1 270px;min-width:0;animation:phone-float 6s ease-in-out infinite}
+.phone-left{transform:translateY(23px) rotate(-5deg);animation-delay:-1.7s}
+.phone-center{z-index:2;flex-basis:285px;transform:translateY(-5px);animation-delay:-.5s}
+.phone-right{transform:translateY(28px) rotate(5deg);animation-delay:-3.2s}
+.phone-frame{position:relative;width:100%;max-width:258px;padding:8px;border-radius:36px;background:linear-gradient(145deg,#41584a,#192c22 45%,#657b67);box-shadow:0 25px 70px #263c2a2a, inset 0 0 0 1px #ffffff50}
+.phone-center .phone-frame{max-width:272px}
+.phone-island{position:absolute;z-index:4;top:15px;left:50%;width:72px;height:17px;border-radius:20px;background:#18271e;transform:translateX(-50%)}
+.phone-screen{position:relative;min-height:438px;overflow:hidden;padding:25px 14px 15px;border-radius:29px;background:#fffdf8;color:#293b2e}
+.phone-center .phone-screen{min-height:460px}
+.phone-status{display:flex;align-items:center;justify-content:space-between;font-size:8px;font-weight:700;color:#617064;padding:0 3px 14px}
+.phone-status span:last-child{font-size:7px;letter-spacing:2px}
+.phone-app-brand{height:26px;display:flex;align-items:center;margin-bottom:25px}
+.phone-app-brand img{width:100px;height:auto;max-height:24px;object-fit:contain;object-position:left center}
+.phone-eyebrow{display:block;font-size:7px;letter-spacing:1.2px;color:#7c8b7a;font-weight:800;line-height:1.5}
+.phone-screen h3{font:24px/1.16 'Playfair Display',serif;letter-spacing:-.4px;margin:10px 0 18px}
+.phone-screen h3 em{color:#52765e}
+.phone-vision-card{display:flex;gap:9px;align-items:center;padding:12px 9px;border:1px solid #e7e9df;border-radius:12px;background:#f8f7ef}
+.phone-mini-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:#e5ece0;color:#52765e}
+.phone-vision-card b,.phone-task b{display:block;font-size:9px;line-height:1.4}
+.phone-vision-card small,.phone-task small{display:block;font-size:7px;color:#859084;line-height:1.5;margin-top:3px}
+.phone-progress-label{display:flex;justify-content:space-between;margin-top:22px;font-size:8px;color:#7c887a}
+.phone-progress-label b{color:#52765e}
+.phone-progress{height:5px;border-radius:9px;background:#e8ece3;overflow:hidden;margin-top:9px}
+.phone-progress i{display:block;width:27%;height:100%;border-radius:9px;background:#799474;animation:progress-grow 2.8s ease-in-out infinite alternate}
+.phone-mini-lines{display:grid;gap:9px;margin-top:24px}
+.phone-mini-lines i{height:30px;border-radius:8px;background:linear-gradient(90deg,#f0f1e9 70%,#f8f7f0 70%)}
+.phone-message-card{padding:12px;border-radius:13px;background:#edf1e8;border:1px solid #e2e9dd}
+.phone-sun{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#fffdf8;color:#698867;font-size:17px;margin-bottom:10px;animation:sun-turn 16s linear infinite}
+.phone-message-card>small,.phone-answer>small{font-size:6px;font-weight:800;letter-spacing:1px;color:#71866e}
+.phone-message-card p{font:13px/1.5 'Playfair Display',serif;margin:7px 0 10px}
+.phone-wave{height:20px;display:flex;align-items:center;gap:3px;margin:8px 0}
+.phone-wave i{display:block;width:3px;height:6px;border-radius:4px;background:#769270;animation:wave-bar .8s ease-in-out infinite alternate}
+.phone-wave i:nth-child(3n){animation-delay:-.4s}.phone-wave i:nth-child(2n){animation-delay:-.2s}.phone-wave i:nth-child(4n){animation-delay:-.6s}
+.phone-audio-label{display:flex;align-items:center;gap:6px;font-size:7px;color:#5d765a;font-weight:700}
+.phone-audio-label span{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#55765b;color:white;font-size:7px}
+.phone-task-title{font-size:9px;font-weight:800;margin:14px 0 8px}
+.phone-task{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eeeae1}
+.phone-check{display:grid;place-items:center;flex:0 0 17px;width:17px;height:17px;border:1px solid #b6c7ae;border-radius:50%;color:#fff;background:#668563}
+.phone-task:nth-of-type(2) .phone-check{background:transparent}
+.phone-bottom-nav{display:flex;justify-content:space-around;border-top:1px solid #eeeae1;margin:11px -5px 0;padding:11px 0 0;color:#7d9278;font-size:13px}
+.phone-chat{padding:12px;border-radius:12px 12px 12px 3px;background:#edf1e8;margin-top:18px}
+.phone-chat-label{font-size:6px;letter-spacing:1px;color:#6c8568;font-weight:800}
+.phone-chat p{font:12px/1.5 'Playfair Display',serif;margin:7px 0 0}
+.phone-answer{margin:12px 0 0 16px;padding:11px;border-radius:12px 12px 3px 12px;background:#f5e9df}
+.phone-answer p{font-size:9px;line-height:1.5;margin:6px 0 0}
+.phone-insight{display:flex;gap:7px;align-items:flex-start;margin-top:13px;padding:10px;border:1px solid #e5e9df;border-radius:10px;color:#668363;font-size:8px;line-height:1.5}
+.phone-insight svg{flex-shrink:0}
+.phone-streak{display:flex;align-items:center;gap:9px;margin-top:16px;padding:11px 8px;border-radius:10px;background:#f5f1e5}
+.phone-streak>span{font-size:18px;color:#b68c5d}
+.phone-streak b,.phone-streak small{display:block;font-size:8px}
+.phone-streak small{font-size:7px;color:#7e887c;margin-top:3px}
+.phone-caption{font-size:9px;font-weight:800;letter-spacing:1.4px;color:#71826e;text-transform:uppercase;white-space:nowrap}
+.motion-orb{position:absolute;z-index:3;display:grid;place-items:center;color:#a2b49a;animation:orb-drift 5s ease-in-out infinite}
+.motion-orb-one{top:11%;left:15%;font-size:34px}.motion-orb-two{bottom:15%;right:12%;font-size:28px;color:#c79576;animation-delay:-2s}
+.motion-pill{position:absolute;z-index:4;display:flex;align-items:center;gap:7px;padding:10px 13px;background:#fffdf8;border:1px solid #e7e4da;border-radius:11px;box-shadow:0 12px 30px #263c2a12;color:#55745a;font-size:9px;font-weight:700;white-space:nowrap;animation:chip-float 5s ease-in-out infinite}
+.motion-pill-one{left:2%;bottom:18%}.motion-pill-two{right:1%;top:17%;animation-delay:-2.4s}
+.motion-footnote{text-align:center;color:#8b9388;font-size:10px;margin:0}
+@keyframes phone-float{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes glow-breathe{0%,100%{scale:1;opacity:.8}50%{scale:1.08;opacity:1}}
+@keyframes path-drift{from{rotate:0deg}to{rotate:360deg}}
+@keyframes progress-grow{from{width:22%}to{width:46%}}
+@keyframes sun-turn{from{rotate:0deg}to{rotate:360deg}}
+@keyframes wave-bar{from{height:4px}to{height:17px}}
+@keyframes orb-drift{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -12px;rotate:12deg}}
+@keyframes chip-float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@media(max-width:900px){.motion-showcase{padding:76px 18px 64px}.motion-stage{gap:8px;min-height:540px}.phone-scene{flex-basis:230px}.phone-frame{max-width:220px;border-radius:31px}.phone-center{flex-basis:245px}.phone-center .phone-frame{max-width:242px}.phone-screen{min-height:410px;padding:24px 11px 13px}.phone-center .phone-screen{min-height:438px}.phone-screen h3{font-size:21px}.phone-message-card p{font-size:12px}.motion-pill-one{left:0}.motion-pill-two{right:0}}
+@media(max-width:640px){.motion-showcase{padding:62px 16px 48px}.motion-heading{padding:0 5px}.motion-heading h2{font-size:35px}.motion-heading>p:last-child{font-size:12px}.motion-stage{display:grid;grid-template-columns:1fr;gap:25px;min-height:0;padding:20px 0 24px}.phone-scene,.phone-left,.phone-center,.phone-right{grid-column:1;grid-row:auto;transform:none;animation:phone-float 6s ease-in-out infinite;flex-basis:auto;width:100%}.phone-left{animation-delay:-1.7s}.phone-center{animation-delay:-.5s}.phone-right{animation-delay:-3.2s}.phone-frame,.phone-center .phone-frame{width:min(100%,255px);max-width:255px}.phone-screen,.phone-center .phone-screen{min-height:430px;padding:25px 14px 15px}.phone-screen h3{font-size:24px}.phone-center{order:0}.phone-left{order:1}.phone-right{order:2}.phone-caption{font-size:8px}.motion-path{width:95%;height:65%;}.motion-orb-one{top:1%;left:4%}.motion-orb-two{bottom:8%;right:4%}.motion-pill{font-size:8px;padding:8px 10px}.motion-pill-one{left:0;bottom:1%}.motion-pill-two{right:0;top:1%}.motion-footnote{max-width:310px;margin:0 auto;line-height:1.7}}
+@media(prefers-reduced-motion:reduce){.phone-scene,.motion-glow,.motion-path,.motion-orb,.motion-pill,.phone-progress i,.phone-sun,.phone-wave i{animation:none!important;transition:none!important}}
